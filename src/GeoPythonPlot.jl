@@ -154,6 +154,13 @@ function planviewplot(cplan::Matrix{<:Real}, lon, lat, depth, lims;titlelabel="p
     gl.top_labels = false
     gl.right_labels = false
 
+    # close the periodic seam: repeat the first column one period east
+    # so that contours cover the gap between the last and first longitude
+    if length(lon) > 1 && (lon[end] - lon[1]) + 1.5*(lon[2] - lon[1]) > 360
+        lon = vcat(lon, lon[1] + 360)
+        cplan = vcat(cplan, cplan[1:1, :])
+    end
+
     test = ax.contourf(lon, lat, cplan', lims, cmap=colormap, transform = proj0)
     colorbar(test,label=units,orientation="vertical",ticks=lims, fraction = 0.03)
     CS = ax.contour(lon, lat, cplan', lims, colors="k", transform = proj0)
