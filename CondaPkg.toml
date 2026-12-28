@@ -1,4 +1,4 @@
 [deps]
-cartopy = ""
+cartopy = "!=0.25.0"   # 0.25.0 with matplotlib 3.11 does not draw the axes title
 matplotlib = ""
 cmocean = ""
