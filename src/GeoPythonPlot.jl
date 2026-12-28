@@ -92,17 +92,16 @@ Plot of meridional section (lat-depth) in ocean
 - `titlelabel`: optional title labeln
 - `fname`: file name
 - `units`: units of 2D array
+- `cmap`: matplotlib colormap name or object (default `"seismic"`)
 """
-function sectionplot(Psection::Matrix, lon, lat, depth, lims;titlelabel="section plot",fname="figure.png",units=:none) 
+function sectionplot(Psection::Matrix, lon, lat, depth, lims;titlelabel="section plot",fname="figure.png",units=:none,cmap="seismic") 
 
-    cmap_seismic = get_cmap("seismic")
-    cmap_hot = get_cmap("inferno_r")
+    colormap = cmap isa AbstractString ? get_cmap(cmap) : cmap
     z = depth/1000.0
     
     #calc fignum - based on current number of figures
     figure()
-    contourf(lat, z, transpose(Psection), lims, cmap=cmap_seismic)
-    #contourf(lat, z, transpose(Psection), lims, cmap=cmap_hot)
+    contourf(lat, z, transpose(Psection), lims, cmap=colormap)
     #fig, ax = plt.subplots()
     CS = gca().contour(lat, z, transpose(Psection), lims,colors="k")
     gca().clabel(CS, CS.levels, inline=true, fontsize=8)
@@ -131,11 +130,11 @@ Plot of plan view (lon-lat) in ocean using cartopy and PythonPlot (matplotlib)
 - `fname`: output file name
 - `cenlon`: central longitude
 - `units`: units of array `field`
+- `cmap`: matplotlib colormap name or object (default `"seismic"`; the maps of Jenkins et al. 2024 use `"inferno_r"`)
 """
-function planviewplot(cplan::Matrix{<:Real}, lon, lat, depth, lims;titlelabel="planview plot",fname="fname.png",cenlon=-160.0,units=:none) #where T <: Real
+function planviewplot(cplan::Matrix{<:Real}, lon, lat, depth, lims;titlelabel="planview plot",fname="fname.png",cenlon=-160.0,units=:none,cmap="seismic") #where T <: Real
 
-    cmap_seismic = get_cmap("seismic")
-    cmap_hot = get_cmap("inferno_r")
+    colormap = cmap isa AbstractString ? get_cmap(cmap) : cmap
 
     fig = figure(202)
     clf()
@@ -155,8 +154,14 @@ function planviewplot(cplan::Matrix{<:Real}, lon, lat, depth, lims;titlelabel="p
     gl.top_labels = false
     gl.right_labels = false
 
-    #test = ax.contourf(lon, lat, cplan', lims, cmap=cmap_hot, transform = proj0)
-    test = ax.contourf(lon, lat, cplan', lims, cmap=cmap_seismic, transform = proj0)
+    # close the periodic seam: repeat the first column one period east
+    # so that contours cover the gap between the last and first longitude
+    if length(lon) > 1 && (lon[end] - lon[1]) + 1.5*(lon[2] - lon[1]) > 360
+        lon = vcat(lon, lon[1] + 360)
+        cplan = vcat(cplan, cplan[1:1, :])
+    end
+
+    test = ax.contourf(lon, lat, cplan', lims, cmap=colormap, transform = proj0)
     colorbar(test,label=units,orientation="vertical",ticks=lims, fraction = 0.03)
     CS = ax.contour(lon, lat, cplan', lims, colors="k", transform = proj0)
     ax.clabel(CS, CS.levels, inline=true, fontsize=8)
